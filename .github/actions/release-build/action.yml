@@ -1,11 +1,10 @@
 # The build of one release binary of herdr-fork, for release-files.yml of owpac/actions. The input
-# build of release.yml gives the name of the build: <os>-<arch>. The action writes
+# build of release.yml gives the name of the build: <os>-<arch>. build.sh of this folder writes
 # herdr-fork-<os>-<arch> in output-directory. scripts/install.sh downloads the binary with this
 # name: do not change it.
 #
 # mise installs the Rust toolchain of mise.toml. A release does not use the cache of the CI: each
-# build installs a new toolchain. The musl targets link statically, so the Linux binary runs on
-# each Linux distribution. The macOS runner is arm64: the build of x86_64 is a cross build.
+# build installs a new toolchain.
 name: release-build
 description: Build one release binary of herdr-fork.
 inputs:
@@ -32,37 +31,4 @@ runs:
         BUILD: ${{ inputs.build }}
         VERSION: ${{ inputs.version }}
         OUTPUT: ${{ inputs.output-directory }}
-      run: |
-        # The version of the binary comes from Cargo.toml: it must be the version of the release.
-        cargo_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
-        if [ "$cargo_version" != "$VERSION" ]; then
-          echo "::error::Cargo.toml gives the version $cargo_version, and VERSION gives $VERSION."
-          exit 1
-        fi
-        case "$BUILD" in
-          linux-x86_64) target=x86_64-unknown-linux-musl ;;
-          linux-aarch64) target=aarch64-unknown-linux-musl ;;
-          macos-x86_64) target=x86_64-apple-darwin ;;
-          macos-aarch64) target=aarch64-apple-darwin ;;
-          *)
-            echo "::error::The build $BUILD has no target: give linux-x86_64, linux-aarch64, macos-x86_64 or macos-aarch64."
-            exit 1
-            ;;
-        esac
-        rustup target add "$target"
-        cargo build --release --locked --target "$target"
-        asset="herdr-fork-$BUILD"
-        cp "target/$target/release/herdr-fork" "$OUTPUT/$asset"
-        case "$BUILD" in
-          linux-*)
-            description=$(file -b "$OUTPUT/$asset")
-            case "$description" in
-              *"statically linked"* | *"static-pie linked"*) ;;
-              *)
-                echo "::error::$asset is not statically linked: $description"
-                exit 1
-                ;;
-            esac
-            ;;
-        esac
-        echo "Built $asset for $target"
+      run: bash "$GITHUB_ACTION_PATH/build.sh"

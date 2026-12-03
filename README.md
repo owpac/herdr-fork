@@ -170,7 +170,7 @@ herdr plugin link "$PWD"
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
-shellcheck scripts/*.sh
+shellcheck scripts/*.sh .github/actions/release-build/*.sh
 ```
 
 ## Release
