@@ -191,12 +191,16 @@ If a release does not complete, read [Recover a failed release](https://github.c
 
 Install a tag, not a commit of `main`: `herdr plugin install owpac/herdr-fork --ref 2026.11.1`. A commit of `main` after the last release has no release binary, so `scripts/install.sh` builds with cargo.
 
-The workflows `release-pr` and `release-merge` use the token of a GitHub App. A push, a pull request or a merge of `GITHUB_TOKEN` starts no workflow: the checks of the pull request and the workflow `release` do not start. The repository needs:
+The workflows `release-pr` and `release-merge` use the token of a GitHub App. A push, a pull request or a merge of `GITHUB_TOKEN` starts no workflow: the checks of the pull request and the workflow `release` do not start.
+
+The workflow `release` pushes the tag with the token of the App. GitHub refuses a tag of `GITHUB_TOKEN` if a commit on `main` after the release commit changes a workflow file. See [GitHub refuses the tag](https://github.com/owpac/actions#github-refuses-the-tag) of owpac/actions.
+
+The repository needs:
 
 - the variable `RELEASE_APP_CLIENT_ID`: the client ID of the App,
 - the secret `RELEASE_APP_PRIVATE_KEY`: a private key of the App.
 
-The App has the permissions Contents and Pull requests (read and write), and an installation on the repository.
+The App has the permissions Contents, Pull requests and Workflows (read and write), and an installation on the repository. Without the permission Workflows, the workflow `release` stops before the tag.
 
 ## License
 
